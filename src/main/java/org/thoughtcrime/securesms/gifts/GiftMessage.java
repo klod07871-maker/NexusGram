@@ -26,15 +26,20 @@ public final class GiftMessage {
       @NonNull String displayName,
       @NonNull String rarity,
       @Nullable String note) {
+    String safeNote = note == null ? "" : note;
     if (TextUtils.isEmpty(transferId) || TextUtils.isEmpty(giftId)
         || TextUtils.isEmpty(displayName) || TextUtils.isEmpty(rarity)) {
       throw new IllegalArgumentException("Required gift fields are missing");
+    }
+    if (transferId.length() > 128 || giftId.length() > 64
+        || displayName.length() > 80 || rarity.length() > 40 || safeNote.length() > 500) {
+      throw new IllegalArgumentException("Gift field exceeds the supported length");
     }
     this.transferId = transferId;
     this.giftId = giftId;
     this.displayName = displayName;
     this.rarity = rarity;
-    this.note = note == null ? "" : note;
+    this.note = safeNote;
   }
 
   @NonNull
