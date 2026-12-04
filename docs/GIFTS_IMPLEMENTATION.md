@@ -66,3 +66,5 @@ The current picker is intentionally limited to Debug builds. It is a functional 
 ## Automated build
 
 A GitHub Actions workflow now builds the FOSS Debug APK for arm64 (the architecture used by most current Android phones) and runs the gift catalog unit test. A successful run publishes the APK as a 14-day workflow artifact. This artifact is a Debug build for testing, not a Play Store release.
+
+The APK workflow runs the repository's Spotless formatter before compilation so the build uses the project's required Java formatting.
