@@ -68,3 +68,12 @@ The current picker is intentionally limited to Debug builds. It is a functional 
 A GitHub Actions workflow now builds the FOSS Debug APK for arm64 (the architecture used by most current Android phones) and runs the gift catalog unit test. A successful run publishes the APK as a 14-day workflow artifact. This artifact is a Debug build for testing, not a Play Store release.
 
 The APK workflow runs the repository's Spotless formatter before compilation so the build uses the project's required Java formatting.
+
+
+## Android CPU architectures
+
+The Debug APK workflow is configured to build both Android ARM ABIs:
+- `arm64-v8a` (64-bit ARM)
+- `armeabi-v7a` (32-bit ARM)
+
+The APK will only be confirmed as dual-ABI after the native core build, Gradle packaging, and APK artifact inspection succeed. Some older devices may still be unsupported by the upstream app's Android SDK/minimum-version requirements.
