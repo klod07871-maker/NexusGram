@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Add a Debug-only gift picker to conversations with local test credits and Delta Chat text-message delivery
 * Enable screen security by default to protect against leaking messages to AI assistants
 * Scan and show QR codes on one screen; QR codes now open directly in profiles
 * Screen brightness goes to max on QR code screens for easier scans
