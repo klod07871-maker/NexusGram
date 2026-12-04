@@ -1,14 +1,12 @@
 name: Android Debug APK
 
 on:
-  push:
-    branches: [feature/gifts-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-foss-debug:
@@ -26,6 +24,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Apply repository Java formatting
+        run: ./gradlew --no-daemon spotlessApply
+
+      - name: Commit formatting changes
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/main/java
+            git commit -m "Apply Google Java formatting"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
+          fi
 
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
