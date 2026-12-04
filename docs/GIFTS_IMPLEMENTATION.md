@@ -61,3 +61,8 @@ Real payment processing and blockchain/NFT custody are explicitly outside this t
 - [ ] Real payment integration (not part of the debug test-credit implementation).
 
 The current picker is intentionally limited to Debug builds. It is a functional integration step, not a claim that gifts are already rendered as native rich cards or synchronized as an inventory.
+
+
+## Automated build
+
+A GitHub Actions workflow now builds the FOSS Debug APK for arm64 (the architecture used by most current Android phones) and runs the gift catalog unit test. A successful run publishes the APK as a 14-day workflow artifact. This artifact is a Debug build for testing, not a Play Store release.
