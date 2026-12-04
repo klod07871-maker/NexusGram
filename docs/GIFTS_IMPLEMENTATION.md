@@ -47,3 +47,17 @@ The collection should be derived from successfully received gift messages, using
 5. Add tests for duplicate delivery, malformed payloads, insufficient test balance, and release-build isolation.
 
 Real payment processing and blockchain/NFT custody are explicitly outside this test implementation.
+
+
+## Current implementation status
+
+- [x] Debug-only gift picker is available from the conversation overflow menu.
+- [x] The picker displays the local test balance and catalog entries.
+- [x] Sending requires a confirmation and uses the existing Delta Chat text-message transport.
+- [x] Test credits are deducted only after the RPC accepts the outgoing message.
+- [ ] Gift-specific bubble rendering and hiding the metadata envelope from the visible fallback.
+- [ ] Incoming gift collection/inventory with transfer-ID deduplication.
+- [ ] Animated gift presentation and a polished catalog screen.
+- [ ] Real payment integration (not part of the debug test-credit implementation).
+
+The current picker is intentionally limited to Debug builds. It is a functional integration step, not a claim that gifts are already rendered as native rich cards or synchronized as an inventory.
