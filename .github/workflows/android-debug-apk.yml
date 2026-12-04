@@ -1,6 +1,8 @@
 name: Android Debug APK
 
 on:
+  push:
+    branches: [feature/gifts-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
