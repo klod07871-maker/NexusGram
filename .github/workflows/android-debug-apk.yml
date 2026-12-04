@@ -1,0 +1,73 @@
+name: Android Debug APK
+
+on:
+  push:
+    branches: [feature/gifts-foundation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-foss-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository and native submodule
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Apply repository Java formatting
+        run: ./gradlew --no-daemon spotlessApply
+
+      - name: Print formatted gift sources for review
+        run: |
+          for file in src/main/java/org/thoughtcrime/securesms/ConversationActivity.java src/main/java/org/thoughtcrime/securesms/gifts/GiftItem.java src/main/java/org/thoughtcrime/securesms/gifts/GiftMessage.java src/main/java/org/thoughtcrime/securesms/gifts/GiftSender.java src/main/java/org/thoughtcrime/securesms/gifts/TestStarsWallet.java; do
+            echo "===== $file ====="
+            cat "$file"
+          done
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Install Android build packages
+        run: |
+          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.0.12077973"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi --toolchain 1.91.1
+
+      - name: Build Delta Chat native core for arm64 and armv7
+        run: |
+          scripts/ndk-make.sh arm64-v8a
+          scripts/ndk-make.sh armeabi-v7a
+
+      - name: Build FOSS Debug APK for both ABIs
+        run: ./gradlew --no-daemon assembleFossDebug
+
+      - name: Run gift catalog unit tests
+        run: ./gradlew --no-daemon testFossDebugUnitTest --tests org.thoughtcrime.securesms.gifts.GiftCatalogTest
+
+      - name: Upload APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: NexusGram-FOSS-Debug-arm64-armv7
+          path: build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

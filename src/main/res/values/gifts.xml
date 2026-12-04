@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gifts_menu_send">Подарить</string>
+    <string name="gifts_catalog_title">Каталог подарков</string>
+    <string name="gifts_test_balance">Тестовый баланс: %1$d Stars (только Debug, не реальные деньги)</string>
+    <string name="gifts_confirm_title">Отправить %1$s %2$s?</string>
+    <string name="gifts_confirm_message">Списать %1$d тестовых Stars и отправить подарок в чат «%2$s»?</string>
+    <string name="gifts_send">Отправить подарок</string>
+    <string name="gifts_sent">Подарок отправлен</string>
+    <string name="gifts_send_failed">Не удалось отправить подарок: %1$s</string>
+</resources>

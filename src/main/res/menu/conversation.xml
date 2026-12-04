@@ -75,6 +75,10 @@
     <item android:title="@string/menu_more_options">
         <menu>
             <item
+                android:id="@+id/menu_send_gift"
+                android:title="@string/gifts_menu_send" />
+
+            <item
                 android:title="@string/menu_add_attachment"
                 android:id="@+id/menu_add_attachment" />
 
