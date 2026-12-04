@@ -87,6 +87,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import org.thoughtcrime.securesms.gifts.GiftCatalog;
+import org.thoughtcrime.securesms.gifts.GiftItem;
+import org.thoughtcrime.securesms.gifts.GiftSender;
+import org.thoughtcrime.securesms.gifts.TestStarsWallet;
 import org.thoughtcrime.securesms.attachments.Attachment;
 import org.thoughtcrime.securesms.attachments.UriAttachment;
 import org.thoughtcrime.securesms.audio.AudioRecorder;
@@ -640,6 +644,11 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
       Log.e(TAG, "cannot set up in-chat-search: ", e);
     }
 
+    MenuItem giftItem = menu.findItem(R.id.menu_send_gift);
+    if (giftItem != null) {
+      giftItem.setVisible(TestStarsWallet.isAvailable() && dcChat.canSend() && !isEditing);
+    }
+
     if (!dcChat.canSend() || isEditing) {
       MenuItem attachItem = menu.findItem(R.id.menu_add_attachment);
       if (attachItem != null) {
@@ -655,7 +664,10 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
   public boolean onOptionsItemSelected(MenuItem item) {
     super.onOptionsItemSelected(item);
     int itemId = item.getItemId();
-    if (itemId == R.id.menu_add_attachment) {
+    if (itemId == R.id.menu_send_gift) {
+      handleSendGift();
+      return true;
+    } else if (itemId == R.id.menu_add_attachment) {
       handleAddAttachment();
       return true;
     } else if (itemId == R.id.menu_leave) {
@@ -863,6 +875,51 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
             .setNegativeButton(R.string.cancel, null)
             .show();
     Util.redPositiveButton(dialog);
+  }
+
+  private void handleSendGift() {
+    if (!TestStarsWallet.isAvailable() || !dcChat.canSend() || isEditing) return;
+
+    List<GiftItem> gifts = GiftCatalog.all();
+    String[] labels = new String[gifts.size()];
+    for (int i = 0; i < gifts.size(); i++) {
+      GiftItem gift = gifts.get(i);
+      labels[i] = gift.emoji + "  " + gift.name + " — " + gift.testStarCost
+          + " Stars · " + gift.rarity + (gift.collectible ? " · коллекционный" : "");
+    }
+
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.gifts_catalog_title)
+        .setMessage(getString(R.string.gifts_test_balance,
+            TestStarsWallet.getBalance(this)))
+        .setItems(labels, (dialog, which) -> {
+          GiftItem selected = gifts.get(which);
+          new AlertDialog.Builder(this)
+              .setTitle(getString(R.string.gifts_confirm_title, selected.emoji, selected.name))
+              .setMessage(getString(R.string.gifts_confirm_message, selected.testStarCost,
+                  dcChat.getName()))
+              .setNegativeButton(R.string.cancel, null)
+              .setPositiveButton(R.string.gifts_send, (confirmDialog, result) -> {
+                Util.runOnBackground(() -> {
+                  try {
+                    int accountId = rpc.getSelectedAccountId();
+                    GiftSender.send(this, rpc, accountId, chatId, selected, null);
+                    Util.runOnMain(() -> {
+                      Toast.makeText(this, R.string.gifts_sent, Toast.LENGTH_SHORT).show();
+                      invalidateOptionsMenu();
+                    });
+                  } catch (RpcException | IllegalStateException error) {
+                    Log.e(TAG, "Gift sending failed", error);
+                    Util.runOnMain(() ->
+                        Toast.makeText(this, getString(R.string.gifts_send_failed,
+                            error.getMessage()), Toast.LENGTH_LONG).show());
+                  }
+                });
+              })
+              .show();
+        })
+        .setNegativeButton(R.string.cancel, null)
+        .show();
   }
 
   private void handleAddAttachment() {
