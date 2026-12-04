@@ -60,9 +60,9 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: |
-            jni/arm64-v8a
-            libs/arm64-v8a
-          key: core-arm64-v8a-${{ steps.core-hash.outputs.hash }}-${{ hashFiles('jni/Android.mk', 'jni/Application.mk', 'jni/dc_wrapper.c', 'scripts/ndk-make.sh') }}-ndk-r29
+            jni/armeabi-v7a
+            libs/armeabi-v7a
+          key: core-armeabi-v7a-${{ steps.core-hash.outputs.hash }}-${{ hashFiles('jni/Android.mk', 'jni/Application.mk', 'jni/dc_wrapper.c', 'scripts/ndk-make.sh') }}-ndk-r29
 
       - name: Compile core
         if: steps.core-cache.outputs.cache-hit != 'true'
@@ -70,10 +70,10 @@ jobs:
           ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
           export PATH="${PATH}:${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/"
-          scripts/install-toolchains.sh && scripts/ndk-make.sh arm64-v8a
+          scripts/install-toolchains.sh && scripts/ndk-make.sh armeabi-v7a
 
       - name: Build APK
-        run: ./gradlew --no-daemon -PABI_FILTER=arm64-v8a assembleGplayDebug
+        run: ./gradlew --no-daemon -PABI_FILTER=armeabi-v7a assembleGplayDebug
 
       - name: Upload APK
         id: upload
