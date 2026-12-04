@@ -1,0 +1,105 @@
+name: NexusGram Android (exteraGram base)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - migration/exteragram-32bit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexusgram-exteragram-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-armv7:
+    name: Build 32-bit ARM APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout NexusGram
+        uses: actions/checkout@v4
+
+      - name: Checkout exteraGram source
+        uses: actions/checkout@v4
+        with:
+          repository: exteraSquad/exteraGram
+          ref: b4d852f48f2734a0bee1a74a0939be621612262a
+          path: exteraGram
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.0.0"
+
+      - name: Configure app credentials and temporary CI signing key
+        env:
+          APP_ID: ${{ secrets.API_ID }}
+          APP_HASH: ${{ secrets.API_HASH }}
+        working-directory: exteraGram
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
+            echo "::error::Add API_ID and API_HASH to NexusGram repository Actions secrets before building."
+            exit 1
+          fi
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair -v \
+            -keystore TMessagesProj/config/exteraGram.jks \
+            -alias nexusgram-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -dname "CN=NexusGram CI, OU=Android, O=NexusGram, C=UA"
+          cat > API_KEYS <<EOF
+          APP_ID = $APP_ID
+          APP_HASH = "$APP_HASH"
+          MAPS_V2_API =
+          SIGNING_KEY_PASSWORD = $KEY_PASS
+          SIGNING_KEY_ALIAS = nexusgram-ci
+          SIGNING_KEY_STORE_PASSWORD = $STORE_PASS
+          EOF
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build 32-bit ARM APK
+        working-directory: exteraGram
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :TMessagesProj:assembleLiteArmv7Debug --no-daemon --stacktrace
+
+      - name: Verify APK architecture and collect output
+        working-directory: exteraGram
+        run: |
+          mkdir -p ../release-apk
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \;
+          test -n "$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
+          APK="$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
+          unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
+          echo "Verified 32-bit ARM native libraries in $APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusGram-32bit-ARMv7-debug
+          path: release-apk/*.apk
+          if-no-files-found: error
+          retention-days: 7
