@@ -34,8 +34,7 @@ jobs:
 
       - name: Install Android build packages
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.0.12077973"
+          sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0" "ndk;27.0.12077973"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
 
       - name: Set up Rust
