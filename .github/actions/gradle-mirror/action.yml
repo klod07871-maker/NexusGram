@@ -29,7 +29,13 @@ runs:
 
         // Runs before settings.gradle (pluginManagement).
         beforeSettings { settings ->
-            addMirror(settings.pluginManagement.repositories)
+            // Keep the Plugin Portal: Gradle's Kotlin DSL plugin marker is published there.
+            settings.pluginManagement.repositories {
+                gradlePluginPortal()
+                google()
+                mavenCentral()
+                addMirror(delegate)
+            }
         }
 
         // Runs before build.gradle (project repositories).
