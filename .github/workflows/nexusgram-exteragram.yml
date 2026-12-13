@@ -50,6 +50,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin webp
 
+      - name: Configure Maven Central mirror for Gradle preflight
+        uses: ./.github/actions/gradle-mirror
+
       - name: Apply Signedgram branding and attribution
         env:
           APP_ID: ${{ secrets.API_ID }}
