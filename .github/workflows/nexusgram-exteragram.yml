@@ -46,12 +46,16 @@ jobs:
       - name: Install Android build components
         run: |
           yes | sdkmanager --licenses >/dev/null
-          # API 37 platform packages use a minor-version suffix.
-          sdkmanager --channel=3 \
-            "platforms;android-37.0" \
-            "build-tools;36.0.0" \
-            "ndk;29.0.14206865" \
-            "cmake;4.0.0"
+          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865"
+          # Select an actually published CMake 4.x package; SDK mirrors may not expose 4.0.0.
+          CMAKE_VERSION="$(sdkmanager --list --channel=3 | sed -n 's/^[[:space:]]*cmake;\\([0-9.]*\\).*/\\1/p' | sort -Vu | awk '$1 >= "4.0.0" {v=$1} END {print v}')"
+          if [ -z "$CMAKE_VERSION" ]; then
+            echo "::error::No CMake 4.x package is available from the Android SDK repository."
+            sdkmanager --list --channel=3 | grep -i cmake || true
+            exit 1
+          fi
+          echo "Installing available CMake $CMAKE_VERSION"
+          sdkmanager --channel=3 "cmake;$CMAKE_VERSION"
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin webp
 
@@ -102,7 +106,7 @@ jobs:
         working-directory: exteraGram
         run: |
           mkdir -p ../release-apk
-          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \;
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \\;
           test -n "$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           APK="$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
