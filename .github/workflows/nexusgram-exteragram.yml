@@ -46,7 +46,8 @@ jobs:
       - name: Install Android build components
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager \
+          # Android 17 / API 37 is currently published on the preview channel.
+          sdkmanager --channel=3 \
             "platforms;android-37" \
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
