@@ -51,7 +51,33 @@ jobs:
           sudo apt-get install -y librsvg2-bin webp
 
       - name: Apply Signedgram branding and attribution
+        env:
+          APP_ID: ${{ secrets.API_ID }}
+          APP_HASH: ${{ secrets.API_HASH }}
         run: |
+          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
+            echo "::error::Add API_ID and API_HASH to repository Actions secrets."
+            exit 1
+          fi
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          mkdir -p exteraGram/TMessagesProj/config
+          keytool -genkeypair -v \
+            -keystore exteraGram/TMessagesProj/config/exteraGram.jks \
+            -alias signedgram-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -dname "CN=Signedgram CI, OU=Android, O=Signedgram, C=UA"
+          cat > exteraGram/API_KEYS <<EOF
+          APP_ID = $APP_ID
+          APP_HASH = "$APP_HASH"
+          MAPS_V2_API = ""
+          SIGNING_KEY_PASSWORD = $KEY_PASS
+          SIGNING_KEY_ALIAS = signedgram-ci
+          SIGNING_KEY_STORE_PASSWORD = $STORE_PASS
+          EOF
+          python3 scripts/apply-branding.py exteraGram
+          cd exteraGram
           python3 scripts/apply-branding.py exteraGram
           cd exteraGram
           for attempt in 1 2 3 4 5; do
@@ -60,34 +86,6 @@ jobs:
             echo "Gradle dependency fetch failed; retrying in ${attempt}0 seconds (attempt $((attempt + 1))/5)"
             sleep $((attempt * 10))
           done
-
-      - name: Configure Telegram API credentials and temporary CI signing key
-        env:
-          APP_ID: ${{ secrets.API_ID }}
-          APP_HASH: ${{ secrets.API_HASH }}
-        working-directory: exteraGram
-        run: |
-          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
-            echo "::error::Add API_ID and API_HASH to repository Actions secrets."
-            exit 1
-          fi
-          STORE_PASS="$(openssl rand -hex 24)"
-          KEY_PASS="$(openssl rand -hex 24)"
-          mkdir -p TMessagesProj/config
-          keytool -genkeypair -v \
-            -keystore TMessagesProj/config/exteraGram.jks \
-            -alias signedgram-ci \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
-            -dname "CN=Signedgram CI, OU=Android, O=Signedgram, C=UA"
-          cat > API_KEYS <<EOF
-          APP_ID = $APP_ID
-          APP_HASH = "$APP_HASH"
-          MAPS_V2_API =
-          SIGNING_KEY_PASSWORD = $KEY_PASS
-          SIGNING_KEY_ALIAS = signedgram-ci
-          SIGNING_KEY_STORE_PASSWORD = $STORE_PASS
-          EOF
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
