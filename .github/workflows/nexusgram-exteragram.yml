@@ -54,7 +54,12 @@ jobs:
         run: |
           python3 scripts/apply-branding.py exteraGram
           cd exteraGram
-          ./gradlew :TMessagesProj:generateAppIcons --no-daemon
+          for attempt in 1 2 3 4 5; do
+            ./gradlew :TMessagesProj:generateAppIcons --no-daemon && break
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            echo "Gradle dependency fetch failed; retrying in ${attempt}0 seconds (attempt $((attempt + 1))/5)"
+            sleep $((attempt * 10))
+          done
 
       - name: Configure Telegram API credentials and temporary CI signing key
         env:
@@ -91,7 +96,12 @@ jobs:
         working-directory: exteraGram
         run: |
           chmod +x ./gradlew
-          ./gradlew :TMessagesProj:assembleLiteArmv7Debug --no-daemon --stacktrace
+          for attempt in 1 2 3 4 5; do
+            ./gradlew :TMessagesProj:assembleLiteArmv7Debug --no-daemon --stacktrace && exit 0
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            echo "Gradle build failed; retrying in ${attempt}0 seconds (attempt $((attempt + 1))/5)"
+            sleep $((attempt * 10))
+          done
 
       - name: Verify APK architecture and collect output
         working-directory: exteraGram
