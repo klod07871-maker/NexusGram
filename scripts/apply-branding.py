@@ -59,6 +59,16 @@ default = {
     "authorName": "Signedgram",
 }
 items = icons.get("icons", [])
+
+# AppIconsSpec lowercases author names before resolving their asset folders.
+# Preserve upstream icons whose author folder uses mixed-case spelling.
+for item in items:
+    author = (item.get("author") or "").strip()
+    if author and author != author.lower():
+        source_dir = root / "TMessagesProj/appicons" / author
+        normalized_dir = root / "TMessagesProj/appicons" / author.lower()
+        if source_dir.is_dir():
+            shutil.copytree(source_dir, normalized_dir, dirs_exist_ok=True)
 if not items or items[0].get("id") != "default":
     raise SystemExit("Unexpected launcher icon registry layout")
 items[0] = default
