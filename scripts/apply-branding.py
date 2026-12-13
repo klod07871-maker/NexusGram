@@ -95,4 +95,78 @@ registry.write_text(json.dumps(icons, ensure_ascii=False, indent=2) + "\n", enco
 icon_dir = root / "TMessagesProj/appicons/signedgram/default"
 icon_dir.mkdir(parents=True, exist_ok=True)
 shutil.copy2(repo / "branding/signedgram-foreground.svg", icon_dir / "ic_launcher_foreground.svg")
+
+# Signedgram interface pass: clearer settings hierarchy and a focused dark chat palette.
+def patch_text_file(relative_path, replacements):
+    path = root / relative_path
+    content = path.read_text(encoding="utf-8")
+    for old, new in replacements:
+        if old not in content:
+            raise SystemExit(f"Could not safely apply Signedgram UI patch in {relative_path}: {old[:90]!r}")
+        content = content.replace(old, new, 1)
+    path.write_text(content, encoding="utf-8")
+
+patch_text_file(
+    "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/MainPreferencesActivity.kt",
+    [
+        ('items.add(UItem.asHeader(getString(R.string.Categories)))',
+         'items.add(UItem.asHeader("SIGNEDGRAM  /  PREFERENCES"))'),
+        ('items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))',
+         'items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, subtext = "Privacy, language and account controls", linkAlias = "general"))'),
+        ('items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))',
+         'items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, subtext = "Colors, icons and interface layout", linkAlias = "appearance"))'),
+        ('items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))',
+         'items.add(uButton(PreferenceItem.CHATS_CATEGORY, "Chats & messages", R.drawable.msg_discussion, subtext = "Message appearance, gestures and chat tools", linkAlias = "chats"))'),
+        ('items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))',
+         'items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, subtext = "Extra controls and app information", linkAlias = "other"))'),
+        ('items.add(UItem.asHeader(getString(R.string.Links)))',
+         'items.add(UItem.asHeader("ABOUT  /  COMMUNITY"))'),
+    ]
+)
+
+patch_text_file(
+    "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/chats/ChatsPreferencesActivity.kt",
+    [
+        ('override fun getTitle(): String = getString(R.string.SearchAllChatsShort)',
+         'override fun getTitle(): String = "Chats & messages"'),
+        ('items.add(UItem.asHeader(getString(R.string.MessagesChartTitle)))',
+         'items.add(UItem.asHeader("SIGNEDGRAM  /  MESSAGE DESIGN"))'),
+        ('items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, messagesPreviewCell))',
+         'items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, messagesPreviewCell))\n        items.add(UItem.asShadow("Preview your message layout, then tune compactness, labels and message actions below."))'),
+    ]
+)
+
+theme_path = root / "TMessagesProj/src/main/assets/night.attheme"
+theme_lines = theme_path.read_text(encoding="utf-8").splitlines()
+palette = {
+    "windowBackgroundGray": "0D1117",
+    "windowBackgroundWhite": "151C25",
+    "windowBackgroundWhiteBlackText": "E6EDF3",
+    "chat_inBubble": "1B2430",
+    "chat_outBubble": "243B53",
+    "chat_messageTextIn": "F1F5F9",
+    "chat_messageTextOut": "F1F5F9",
+    "chat_inReplyLine": "55C2B9",
+    "chat_outReplyLine": "7CC8E8",
+    "chat_inTimeText": "9AA9B8",
+    "chat_outTimeText": "B8D5E8",
+}
+def signed_color(value):
+    number = int(value, 16)
+    return number - 0x100000000 if number >= 0x80000000 else number
+found = set()
+for index, line in enumerate(theme_lines):
+    if "=" not in line:
+        continue
+    key = line.split("=", 1)[0]
+    if key in palette:
+        theme_lines[index] = f"{key}={signed_color(palette[key])}"
+        found.add(key)
+missing = set(palette) - found
+if missing:
+    raise SystemExit("Could not safely update Signedgram night palette keys: " + ", ".join(sorted(missing)))
+theme_path.write_text("\n".join(theme_lines) + "\n", encoding="utf-8")
+
+print("Applied Signedgram branding, redesigned settings hierarchy, chat preview section, and dark message palette.")
+
 print("Applied Signedgram name, icon registry, and visible exteraGram attribution.")
