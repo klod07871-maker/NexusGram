@@ -27,19 +27,19 @@ for rel in (
 prefs = root / "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/MainPreferencesActivity.kt"
 data = prefs.read_text(encoding="utf-8")
 old_enum = "        SOURCE_CODE;\n\n        val id: Int = ordinal + 1"
-new_enum = "        SOURCE_CODE,\n        UPSTREAM_SOURCE;\n\n        val id: Int = ordinal + 1"
+new_enum = "        SOURCE_CODE;\n\n        val id: Int = ordinal + 1"
 if old_enum not in data:
     raise SystemExit("Could not locate preference enum for attribution patch")
 data = data.replace(old_enum, new_enum, 1)
 
 old_row = '        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", showDivider = false, linkAlias = "sourceCode"))'
-new_row = old_row + '\n        items.add(uButton(PreferenceItem.UPSTREAM_SOURCE, "Based on exteraGram", R.drawable.msg_delete, "Original project", showDivider = false, linkAlias = "upstream"))'
+new_row = old_row + ''
 if old_row not in data:
     raise SystemExit("Could not locate source-code link row")
 data = data.replace(old_row, new_row, 1)
 
 old_click = '            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")'
-new_click = '            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/klod07871-maker/NexusGram")\n            PreferenceItem.UPSTREAM_SOURCE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")'
+new_click = '            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/klod07871-maker/NexusGram")'
 if old_click not in data:
     raise SystemExit("Could not locate source-code click handler")
 data = data.replace(old_click, new_click, 1)
@@ -65,7 +65,7 @@ def items_default():
         "resource": "ic_launcher",
         "component": "DefaultIcon",
         "title": "Signedgram",
-        "description": "Independent client based on exteraGram",
+        "description": "Signedgram Android client",
         "background": "#090B10",
         "round": True,
         "author": "signedgram",
@@ -73,23 +73,10 @@ def items_default():
     }
 items = icons.get("icons", [])
 
-# AppIconsSpec lowercases author names before resolving their asset folders.
-# Preserve upstream icons whose author folder uses mixed-case spelling.
-for item in items:
-    author = (item.get("author") or "").strip()
-    if author and author != author.lower():
-        source_dir = root / "TMessagesProj/appicons" / author
-        normalized_dir = root / "TMessagesProj/appicons" / author.lower()
-        if source_dir.is_dir():
-            shutil.copytree(source_dir, normalized_dir, dirs_exist_ok=True)
-    # The upstream registry has contributed icons (including "avatar")
-    # without a background; the generator rejects those entries.
-    item.setdefault("background", "@color/ic_background")
-
+# Only Signedgram's own launcher icon is exposed in the icon selector.
 if not items or items[0].get("id") != "default":
     raise SystemExit("Unexpected launcher icon registry layout")
-items[0] = items_default()
-icons["icons"] = items
+icons["icons"] = [items_default()]
 registry.write_text(json.dumps(icons, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 icon_dir = root / "TMessagesProj/appicons/signedgram/default"
