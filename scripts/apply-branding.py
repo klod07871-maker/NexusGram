@@ -45,6 +45,18 @@ if old_click not in data:
 data = data.replace(old_click, new_click, 1)
 prefs.write_text(data, encoding="utf-8")
 
+# Signedgram is not the upstream beta app. Avoid references to beta-only
+# mipmap resources that are not present in this pinned source checkout.
+app_icon = root / "TMessagesProj/src/main/java/com/exteragram/messenger/appicons/AppIcon.java"
+icon_data = app_icon.read_text(encoding="utf-8")
+old_background = "return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : background;"
+old_foreground = "return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : foreground;"
+if old_background not in icon_data or old_foreground not in icon_data:
+    raise SystemExit("Could not safely locate beta-only launcher icon fallbacks")
+icon_data = icon_data.replace(old_background, "return background;", 1)
+icon_data = icon_data.replace(old_foreground, "return foreground;", 1)
+app_icon.write_text(icon_data, encoding="utf-8")
+
 registry = root / "TMessagesProj/appicons/icons.json"
 icons = json.loads(registry.read_text(encoding="utf-8"))
 def items_default():
