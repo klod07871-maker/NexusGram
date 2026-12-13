@@ -83,6 +83,17 @@ icon_dir = root / "TMessagesProj/appicons/signedgram/default"
 icon_dir.mkdir(parents=True, exist_ok=True)
 shutil.copy2(repo / "branding/signedgram-foreground.svg", icon_dir / "ic_launcher_foreground.svg")
 
+# Some upstream manifest variants still request the beta launcher mipmap.
+# Keep that manifest reference buildable while using Signedgram's own icon.
+compat_resources = root / "TMessagesProj/src/main/res/values/signedgram_compat.xml"
+compat_resources.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<resources>\\n'
+    '    <item type="mipmap" name="ic_launcher_beta">@mipmap/ic_launcher</item>\\n'
+    '</resources>\\n',
+    encoding="utf-8",
+)
+
 # Signedgram interface pass: clearer settings hierarchy and a focused dark chat palette.
 def patch_text_file(relative_path, replacements):
     path = root / relative_path
