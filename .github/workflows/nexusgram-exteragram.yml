@@ -105,7 +105,7 @@ jobs:
         working-directory: exteraGram
         run: |
           mkdir -p ../release-apk
-          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \\;
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -exec cp -t ../release-apk/ {} +
           test -n "$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           APK="$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
