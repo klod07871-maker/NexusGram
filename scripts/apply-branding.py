@@ -57,20 +57,6 @@ icon_data = icon_data.replace(old_background, "return background;", 1)
 icon_data = icon_data.replace(old_foreground, "return foreground;", 1)
 app_icon.write_text(icon_data, encoding="utf-8")
 
-# The upstream manifest still declares a beta launcher alias. Signedgram does
-# not ship the beta-only mipmap, so point that manifest reference at the
-# regular launcher resource to keep Android resource linking valid.
-manifest = root / "TMessagesProj/src/main/AndroidManifest.xml"
-manifest_data = manifest.read_text(encoding="utf-8")
-manifest_data, manifest_count = re.subn(
-    r'@mipmap/ic_launcher_beta\\b',
-    '@mipmap/ic_launcher',
-    manifest_data,
-)
-if manifest_count == 0:
-    raise SystemExit("Could not locate beta launcher resource reference in AndroidManifest.xml")
-manifest.write_text(manifest_data, encoding="utf-8")
-
 registry = root / "TMessagesProj/appicons/icons.json"
 icons = json.loads(registry.read_text(encoding="utf-8"))
 def items_default():
