@@ -13,6 +13,8 @@ runs:
         def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
 
         def addMirror = { repos ->
+            // AndroidX artifacts are hosted in Google's Maven repository.
+            repos.google()
             repos.maven { repo ->
                 repo.name = 'MavenCentralMirror'
                 repo.url = mirrorUrl
