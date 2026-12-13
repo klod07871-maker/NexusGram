@@ -87,10 +87,10 @@ shutil.copy2(repo / "branding/signedgram-foreground.svg", icon_dir / "ic_launche
 # Keep that manifest reference buildable while using Signedgram's own icon.
 compat_resources = root / "TMessagesProj/src/main/res/values/signedgram_compat.xml"
 compat_resources.write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<resources>\\n'
-    '    <item type="mipmap" name="ic_launcher_beta">@mipmap/ic_launcher</item>\\n'
-    '</resources>\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources>\n'
+    '    <item type="mipmap" name="ic_launcher_beta">@mipmap/ic_launcher</item>\n'
+    '</resources>\n',
     encoding="utf-8",
 )
 
