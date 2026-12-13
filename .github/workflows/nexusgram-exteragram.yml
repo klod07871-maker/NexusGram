@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
           STORE_PASS="$(openssl rand -hex 24)"
-          KEY_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$STORE_PASS"
           mkdir -p exteraGram/TMessagesProj/config
           keytool -genkeypair -v \
             -keystore exteraGram/TMessagesProj/config/exteraGram.jks \
