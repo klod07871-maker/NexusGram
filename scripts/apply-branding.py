@@ -47,17 +47,18 @@ prefs.write_text(data, encoding="utf-8")
 
 registry = root / "TMessagesProj/appicons/icons.json"
 icons = json.loads(registry.read_text(encoding="utf-8"))
-default = {
-    "id": "default",
-    "resource": "ic_launcher",
-    "component": "DefaultIcon",
-    "title": "Signedgram",
-    "description": "Independent client based on exteraGram",
-    "background": "#090B10",
-    "round": True,
-    "author": "signedgram",
-    "authorName": "Signedgram",
-}
+def items_default():
+    return {
+        "id": "default",
+        "resource": "ic_launcher",
+        "component": "DefaultIcon",
+        "title": "Signedgram",
+        "description": "Independent client based on exteraGram",
+        "background": "#090B10",
+        "round": True,
+        "author": "signedgram",
+        "authorName": "Signedgram",
+    }
 items = icons.get("icons", [])
 
 # AppIconsSpec lowercases author names before resolving their asset folders.
@@ -69,9 +70,13 @@ for item in items:
         normalized_dir = root / "TMessagesProj/appicons" / author.lower()
         if source_dir.is_dir():
             shutil.copytree(source_dir, normalized_dir, dirs_exist_ok=True)
+    # The upstream registry has contributed icons (including "avatar")
+    # without a background; the generator rejects those entries.
+    item.setdefault("background", "@color/ic_background")
+
 if not items or items[0].get("id") != "default":
     raise SystemExit("Unexpected launcher icon registry layout")
-items[0] = default
+items[0] = items_default()
 icons["icons"] = items
 registry.write_text(json.dumps(icons, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
