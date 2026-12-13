@@ -78,8 +78,6 @@ jobs:
           EOF
           python3 scripts/apply-branding.py exteraGram
           cd exteraGram
-          python3 scripts/apply-branding.py exteraGram
-          cd exteraGram
           for attempt in 1 2 3 4 5; do
             ./gradlew :TMessagesProj:generateAppIcons --no-daemon && break
             if [ "$attempt" -eq 5 ]; then exit 1; fi
@@ -105,7 +103,7 @@ jobs:
         working-directory: exteraGram
         run: |
           mkdir -p ../release-apk
-          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \;
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -exec cp {} ../release-apk/ \\;
           test -n "$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           APK="$(find ../release-apk -maxdepth 1 -name '*.apk' -print -quit)"
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
