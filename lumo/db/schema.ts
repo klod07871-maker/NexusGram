@@ -1,0 +1,10 @@
+import {sqliteTable,text,integer} from 'drizzle-orm/sqlite-core'
+export const users=sqliteTable('users',{id:text().primaryKey(),auth:text().unique(),nick:text().unique(),name:text(),bio:text(),avatar:text(),seen:integer(),plus:integer(),badge:integer(),emoji:text(),stars:integer()})
+export const rooms=sqliteTable('rooms',{id:text().primaryKey(),kind:text(),title:text(),owner:text()})
+export const members=sqliteTable('members',{key:text().primaryKey(),uid:text(),room:text(),seen:integer()})
+export const messages=sqliteTable('messages',{id:integer().primaryKey({autoIncrement:true}),room:text(),uid:text(),body:text(),file:text(),kind:text(),time:integer()})
+export const reactions=sqliteTable('reactions',{key:text().primaryKey(),mid:integer(),uid:text(),emoji:text()})
+export const stories=sqliteTable('stories',{id:text().primaryKey(),uid:text(),body:text(),file:text(),time:integer()})
+export const blocks=sqliteTable('blocks',{key:text().primaryKey(),uid:text(),other:text()})
+export const gifts=sqliteTable('gifts',{id:text().primaryKey(),uid:text(),sender:text(),item:integer(),time:integer()})
+export const calls=sqliteTable('calls',{id:text().primaryKey(),sender:text(),recipient:text(),offer:text(),answer:text(),video:integer(),time:integer()})
