@@ -38,7 +38,7 @@ export async function handle(req:Request,auth:string,db:D1Database,bucket:R2Buck
   if(!(file instanceof File))return null
   if(file.size>6000000||!(audio?/^audio\/(webm|ogg|mp4)(;|$)/:/^image\/(jpeg|png|webp)$/).test(file.type))throw Error()
   const key=uuid()
-  await bucket.put(key,file.stream(),{httpMetadata:{contentType:file.type}})
+  await bucket.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type}})
   return key
  }
  if(a==='admin'){
@@ -85,16 +85,16 @@ export async function handle(req:Request,auth:string,db:D1Database,bucket:R2Buck
  }
  if(a==='offer'&&await peer(to)){
   const key=uuid()
-  await db.batch([q('delete from calls where time<? or sender=?',now-120000,id),q('insert into calls values(?,?,?,?,null,?,?)',key,id,to,clean(b.sdp,60000),+!!b.video,now)])
+  await db.batch([q('delete from calls where time<? or sender=?',now-120000,id),q('insert into calls values(?,?,?,?,null,?,?)',key,id,to,String(b.sdp).slice(0,60000),+!!b.video,now)])
   return out({id:key})
  }
- if(a==='answer'){await q('update calls set answer=? where recipient=? and id=?',clean(b.sdp,60000),id,b.id).run();return out()}
+ if(a==='answer'){await q('update calls set answer=? where recipient=? and id=?',String(b.sdp).slice(0,60000),id,b.id).run();return out()}
  if(a==='end'){await q('delete from calls where (recipient=? or sender=?) and id=?',id,id,b.id).run();return out()}
  if(a==='ping'){await q('update calls set time=? where id=? and (recipient=? or sender=?)',now,b.id,id,id).run();return out()}
  const r=room?await one('select rooms.* from rooms join members on rooms.id=members.room where rooms.id=? and members.uid=?',room,id):null
  if(a==='invite'&&r&&r.owner===id&&['channel','group'].includes(r.kind)&&await peer(to)){await member(room,to).run();return out()}
  if(a==='send'||a==='react'){
-  if(!r||r.kind==='dm'&&await blocked(room.split('_').find((x:string)=>x!==id)))return fail('Связь недоступна')
+  if(!r||r.kind==='dm'&&await blocked(room.split('_').find((x:string)=>x!==id)!))return fail('Связь недоступна')
   if(a==='react'){
    if(!await one('select 1 from messages where id=? and room=?',b.mid,room))return fail()
    const key=id+':'+b.mid

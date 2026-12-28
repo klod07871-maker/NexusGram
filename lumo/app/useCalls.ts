@@ -35,7 +35,7 @@ export function useCalls(api:any,toast:any){
    await pc.setLocalDescription(incoming?await pc.createAnswer():await pc.createOffer())
    if(pc.iceGatheringState!=='complete')await new Promise(done=>{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')done(true)};setTimeout(done,3800)})
    if(ref.current!==c)return
-   const res=await api({a:incoming?'answer':'offer',to,video,id:c.id,sdp:pc.localDescription.sdp})
+   const res=await api({a:incoming?'answer':'offer',to,video,id:c.id,sdp:pc.localDescription!.sdp})
    c.id=c.id||res.id
    if(ref.current!==c){api({a:'end',id:c.id});return}
    c.ready=Date.now();c.status=incoming?'Соединение…':'Вызов…';change(c)
